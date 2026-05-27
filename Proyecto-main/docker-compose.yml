@@ -1,0 +1,162 @@
+
+services:
+  db-usuarios:
+    image: mysql:8.0
+    container_name: mysql-usuarios
+    restart: always
+    environment:
+      MYSQL_DATABASE: usuarios_db
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_USER: usuario_user
+      MYSQL_PASSWORD: usuario_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - usuarios_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hospital-net
+
+  db-componentes:
+    image: mysql:8.0
+    container_name: mysql-componentes
+    restart: always
+    environment:
+      MYSQL_DATABASE: componentes_db
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_USER: componente_user
+      MYSQL_PASSWORD: componente_pass
+    ports:
+      - "3308:3306"
+    volumes:
+      - componentes_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hospital-net
+
+  db-tiposervicio:
+    image: mysql:8.0
+    container_name: mysql-tiposervicio
+    restart: always
+    environment:
+      MYSQL_DATABASE: tiposervicio_db
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_USER: tiposervicio_user
+      MYSQL_PASSWORD: tiposervicio_pass
+    ports:
+      - "3309:3306"
+    volumes:
+      - tiposervicio_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hospital-net
+
+  db-mantencion:
+    image: mysql:8.0
+    container_name: mysql-mantencion
+    restart: always
+    environment:
+      MYSQL_DATABASE: mantencion_db
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_USER: mantencion_user
+      MYSQL_PASSWORD: mantencion_pass
+    ports:
+      - "3310:3306"
+    volumes:
+      - mantencion_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hospital-net
+
+  ms-usuarios:
+    build: ./usuarios
+    container_name: ms-usuarios
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db-usuarios:3306/usuarios_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: usuario_user
+      SPRING_DATASOURCE_PASSWORD: usuario_pass
+      MS_COMPUTADOR_URL: http://ms-computador:8080
+      MS_MANTENCION_URL: http://ms-mantencion:8084
+      MS_TIPOSERVICIO_URL: http://ms-tiposervicio:8082
+    depends_on:
+      db-usuarios:
+        condition: service_healthy
+    networks:
+      - hospital-net
+    restart: on-failure
+
+  ms-computador:
+    build: ./computador
+    container_name: ms-computador
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db-componentes:3306/componentes_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: componente_user
+      SPRING_DATASOURCE_PASSWORD: componente_pass
+    depends_on:
+      db-componentes:
+        condition: service_healthy
+    networks:
+      - hospital-net
+    restart: on-failure
+
+  ms-tiposervicio:
+    build: ./tiposervicio
+    container_name: ms-tiposervicio
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db-tiposervicio:3306/tiposervicio_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: tiposervicio_user
+      SPRING_DATASOURCE_PASSWORD: tiposervicio_pass
+    depends_on:
+      db-tiposervicio:
+        condition: service_healthy
+    networks:
+      - hospital-net
+    restart: on-failure
+
+  ms-mantencion:
+    build: ./mantencion
+    container_name: ms-mantencion
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db-mantencion:3306/mantencion_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: mantencion_user
+      SPRING_DATASOURCE_PASSWORD: mantencion_pass
+    depends_on:
+      db-mantencion:
+        condition: service_healthy
+    networks:
+      - hospital-net
+    restart: on-failure
+
+volumes:
+  usuarios_data:
+  componentes_data:
+  tiposervicio_data:
+  mantencion_data:
+
+networks:
+  hospital-net:
+    driver: bridge
